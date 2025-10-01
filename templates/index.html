@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Pemesanan{% endblock %}
+{% block content %}
+<h1>Form Pemesanan</h1>
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Form Pemesanan</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <meta name="theme-color" content="#5aa7d6" />
+  </head>
+  <body>
+    <main class="card">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <ul class="flash" role="status" aria-live="polite">
+            {% for cat,msg in messages %}
+              <li class="{{cat}}">{{ msg }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+
+      <form id="form" action="{{ url_for('simpan') }}" method="post" class="grid">
+        <label>Nama Pemesan
+          <input name="nama" required />
+          <small class="help">Masukkan nama lengkap sesuai identitas.</small>
+        </label>
+
+        <fieldset class="inline">
+          <legend>Jenis Kelamin</legend>
+          <label><input type="radio" name="gender" value="L" checked /> Laki-laki</label>
+          <label><input type="radio" name="gender" value="P" /> Perempuan</label>
+        </fieldset>
+
+        <label>Nomor Identitas
+          <input name="no_identitas" inputmode="numeric" pattern="\d{16}" placeholder="16 digit" required />
+          <small class="help">NIK 16 digit (hanya angka).</small>
+        </label>
+
+        <label>Tipe Kamar
+          <select name="tipe_kamar" id="tipe_kamar">
+            <option>Standar</option>
+            <option>Deluxe</option>
+            <option>Family</option>
+          </select>
+          <small class="help">Pilih tipe kamar untuk melihat harga.</small>
+        </label>
+
+        <label>Harga
+          <input id="harga" name="harga" value="500000" readonly />
+          <small class="help" id="harga_fmt">Rp 500.000</small>
+        </label>
+
+        <label>Tanggal Pesan
+          <input type="date" name="tanggal" />
+          <small class="help">Pilih tanggal check-in.</small>
+        </label>
+
+        <label>Durasi Menginap
+          <div class="row">
+            <input name="durasi" id="durasi" type="number" min="1" value="1" />
+            <span>Hari</span>
+          </div>
+          <small class="help">Minimal 1 malam.</small>
+        </label>
+
+        <label class="inline">
+          <input type="checkbox" name="breakfast" id="breakfast" />
+          Termasuk Breakfast
+        </label>
+
+        <label>Total Bayar
+          <input id="total" name="total" value="0" readonly />
+          <small class="help" id="total_fmt" aria-live="polite">Rp 0</small>
+        </label>
+
+        <div class="actions">
+          <button type="button" id="hitung">Hitung Total Bayar</button>
+          <button type="submit" class="primary">Simpan</button>
+          <button type="reset" class="ghost">Cancel</button>
+        </div>
+      </form>
+    </main>
+
+    <section class="card mt">
+      <h2>Daftar Pemesanan</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama</th><th>NIK</th><th>Gender</th><th>Tipe</th><th>Harga</th>
+              <th>Tanggal</th><th>Durasi</th><th>Breakfast</th><th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in pemesanan %}
+            <tr>
+              <td>{{ p.nama }}</td>
+              <td>{{ p.no_identitas }}</td>
+              <td>{{ 'Laki-laki' if p.gender=='L' else 'Perempuan' }}</td>
+              <td>{{ p.tipe_kamar }}</td>
+              <td>{{ "{:,}".format(p.harga).replace(",", ".") }}</td>
+              <td>{{ p.tanggal }}</td>
+              <td>{{ p.durasi }}</td>
+              <td>{{ 'Ya' if p.breakfast else 'Tidak' }}</td>
+              <td>{{ "{:,}".format(p.total).replace(",", ".") }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" style="text-align:center;color:#888;">Belum ada pemesanan</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <script>
+      const priceMap = {Standar:500000, Deluxe:1000000, Family:2000000};
+      const tipe = document.getElementById('tipe_kamar');
+      const hargaEl = document.getElementById('harga');
+      const durasiEl = document.getElementById('durasi');
+      const breakfastEl = document.getElementById('breakfast');
+      const totalEl = document.getElementById('total');
+      const hitungBtn = document.getElementById('hitung');
+      const hargaFmt = document.getElementById('harga_fmt');
+      const totalFmt = document.getElementById('total_fmt');
+
+      const fmtIDR = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n||0));
+
+      function syncPrice(){
+        const v = priceMap[tipe.value] || 0;
+        hargaEl.value = v;
+        hargaFmt.textContent = fmtIDR(v);
+      }
+      tipe.addEventListener('change', syncPrice);
+      syncPrice();
+
+      let debounce;
+      async function hitungTotal(){
+        const payload = {
+          tipe_kamar: tipe.value,
+          durasi: durasiEl.value,
+          breakfast: breakfastEl.checked
+        };
+        try {
+          hitungBtn.disabled = true;
+          hitungBtn.dataset.prevText = hitungBtn.textContent;
+          hitungBtn.textContent = 'Menghitung...';
+          const res = await fetch('/api/hitung', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          totalEl.value = data.total;
+          totalFmt.textContent = fmtIDR(data.total);
+        } catch (e) {
+          totalFmt.textContent = 'Gagal menghitung. Coba lagi.';
+        } finally {
+          hitungBtn.textContent = hitungBtn.dataset.prevText || 'Hitung Total Bayar';
+          hitungBtn.disabled = false;
+        }
+      }
+
+      hitungBtn.addEventListener('click', hitungTotal);
+
+      // Auto-hitung saat input terkait berubah (dengan debounce)
+      [tipe, durasiEl, breakfastEl].forEach(el => {
+        el.addEventListener('input', () => {
+          clearTimeout(debounce);
+          debounce = setTimeout(hitungTotal, 250);
+        });
+        el.addEventListener('change', () => {
+          clearTimeout(debounce);
+          debounce = setTimeout(hitungTotal, 100);
+        });
+      });
+    </script>
+  </body>
+</html>{% endblock %}

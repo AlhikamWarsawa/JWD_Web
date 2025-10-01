@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Daftar Harga{% endblock %}
+{% block content %}
+<h1>Daftar Harga</h1>
+<table>
+  <thead><tr><th>Tipe Kamar</th><th>Harga per Malam</th></tr></thead>
+  <tbody>
+    {% for tipe,harga in harga_map.items() %}
+    <tr><td>{{ tipe }}</td><td>{{ "{:,}".format(harga).replace(",", ".") }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

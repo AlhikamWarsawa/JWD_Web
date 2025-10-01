@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Produk{% endblock %}
+{% block content %}
+<h1>Produk</h1>
+<div class="produk">
+  <div><img src="{{ url_for('static', filename='img/standar.png') }}" alt="Standar"><p>Kamar Standar</p></div>
+  <div><img src="{{ url_for('static', filename='img/deluxe.jpg') }}" alt="Deluxe"><p>Kamar Deluxe</p></div>
+  <div><img src="{{ url_for('static', filename='img/executive.jpg') }}" alt="Executive"><p>Kamar Executive</p></div>
+</div>
+{% endblock %}

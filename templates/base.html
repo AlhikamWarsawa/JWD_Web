@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>{% block title %}{% endblock %} - Hotel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <nav class="navbar">
+      <a href="{{ url_for('produk') }}">Produk</a>
+      <a href="{{ url_for('harga') }}">Daftar Harga</a>
+      <a href="{{ url_for('tentang') }}">Tentang Kami</a>
+      <a href="{{ url_for('pemesanan') }}">Pesan Kamar</a>
+    </nav>
+    <main class="card">
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>
